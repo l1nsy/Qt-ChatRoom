@@ -1,0 +1,28 @@
+# 编译中间文件
+*.o
+*.obj
+Makefile
+Makefile.Debug
+Makefile.Release
+*.stash
+.qmake.stash
+
+# 生成的可执行文件与运行期依赖
+*.exe
+*.dll
+release/
+debug/
+build/
+build-*/
+*.manifest
+
+# 编辑器与本地配置
+*.pro.user
+*.pro.user.*
+.vscode/
+.idea/
+
+# Qt Creator 生成的本地索引
+.qtc_clangd/
+.qtcreator/
+*.autosave
