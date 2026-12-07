@@ -15,6 +15,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QSplitter>
+#include <QTextDocument>
 #include <QStatusBar>
 #include <QTextBrowser>
 #include <QVBoxLayout>
@@ -113,6 +114,8 @@ void ClientWindow::buildUi()
     m_view = new QTextBrowser(chatBox);
     m_view->setOpenExternalLinks(false);
     m_view->setFocusPolicy(Qt::NoFocus);
+    // 长时间挂着聊天室时只保留最近 800 段，避免记录无限增长拖慢界面
+    m_view->document()->setMaximumBlockCount(800);
     chatLayout->addWidget(m_view, 1);
 
     auto *inputLayout = new QHBoxLayout();

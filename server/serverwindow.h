@@ -49,6 +49,7 @@ private:
     QLabel *m_countLabel;
     QListWidget *m_userList;
     QPlainTextEdit *m_logView;
+    int m_connections = 0;
 };
 
 #endif // SERVERWINDOW_H

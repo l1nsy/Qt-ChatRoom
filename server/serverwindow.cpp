@@ -87,7 +87,7 @@ void ServerWindow::buildUi()
     controlLayout->addWidget(m_stateLabel);
 
     controlLayout->addStretch(1);
-    m_countLabel = new QLabel(QStringLiteral("在线 0 人"), controlBox);
+    m_countLabel = new QLabel(QStringLiteral("在线 0 人 · 连接 0"), controlBox);
     controlLayout->addWidget(m_countLabel);
 
     root->addWidget(controlBox);
@@ -162,7 +162,8 @@ void ServerWindow::setRunningState(bool running)
     } else {
         m_stateLabel->setText(QStringLiteral("● 未启动"));
         m_stateLabel->setStyleSheet(QStringLiteral("color:#8a8a8a;font-weight:bold;"));
-        m_countLabel->setText(QStringLiteral("在线 0 人"));
+        m_connections = 0;
+        m_countLabel->setText(QStringLiteral("在线 0 人 · 连接 0"));
         m_userList->clear();
     }
 }
@@ -176,13 +177,17 @@ void ServerWindow::updateUserList(const QStringList &names)
 {
     m_userList->clear();
     m_userList->addItems(names);
+    updateConnectionCount(m_connections);
 }
 
 void ServerWindow::updateConnectionCount(int count)
 {
-    const int online = m_registry->userNames().size();
-    m_countLabel->setText(QStringLiteral("在线 %1 人").arg(online));
-    Q_UNUSED(count)
+    // 同时显示已登录人数和套接字连接数：登录前的连接只占后者，
+    // 出现「在线 2 人 · 连接 3」说明还有一个连接没完成登录
+    m_connections = count;
+    m_countLabel->setText(QStringLiteral("在线 %1 人 · 连接 %2")
+                              .arg(m_userList->count())
+                              .arg(count));
 }
 
 void ServerWindow::showAbout()
