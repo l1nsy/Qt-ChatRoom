@@ -66,7 +66,12 @@ void ChatClient::disconnectFromServer()
         QJsonObject quit;
         quit.insert(QStringLiteral("type"), QStringLiteral("quit"));
         sendFrame(quit); // 先告诉服务器主动退出，服务器日志可以区分主动退出与异常断开
+        // disconnectFromHost() 不一定把缓冲里的 quit 发出去，窗口马上关闭时对方就收不到，
+        // 这里显式等待一次写出，再做关闭
+        m_socket.flush();
+        m_socket.waitForBytesWritten(200);
         m_socket.disconnectFromHost();
+        m_socket.waitForDisconnected(300);
     } else {
         emit stateChanged(QStringLiteral("未连接"), false);
     }
