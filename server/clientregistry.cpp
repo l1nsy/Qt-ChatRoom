@@ -99,13 +99,13 @@ QString ClientRegistry::logout(ClientWorker *worker)
 
 void ClientRegistry::broadcast(const QJsonObject &message, ClientWorker *except)
 {
-    QList<ClientWorker *> targets;
-    {
-        QMutexLocker locker(&m_mutex);
-        targets = m_online.values();
-    }
-
-    for (ClientWorker *worker : std::as_const(targets)) {
+    /*
+     * 投递动作必须在持锁期间完成。如果先把指针拷出来再解锁，某个工作线程
+     * 可能刚好在这中间退出并被线程池回收，后续的 post() 就会写到已释放的对象上。
+     * 锁顺序固定为「登记表锁 → 出站队列锁」，工作线程不会反向获取，因此不会死锁。
+     */
+    QMutexLocker locker(&m_mutex);
+    for (ClientWorker *worker : std::as_const(m_online)) {
         if (worker == except)
             continue;
         worker->post(message);
@@ -119,11 +119,8 @@ void ClientRegistry::broadcastSystem(const QString &text)
 
 bool ClientRegistry::sendTo(const QString &name, const QJsonObject &message)
 {
-    ClientWorker *worker = nullptr;
-    {
-        QMutexLocker locker(&m_mutex);
-        worker = m_online.value(name, nullptr);
-    }
+    QMutexLocker locker(&m_mutex); // 同 broadcast，持锁期间投递
+    ClientWorker *worker = m_online.value(name, nullptr);
     if (!worker)
         return false;
 
@@ -133,8 +130,10 @@ bool ClientRegistry::sendTo(const QString &name, const QJsonObject &message)
 
 void ClientRegistry::requestStopAll()
 {
-    const QList<ClientWorker *> targets = workers();
-    for (ClientWorker *worker : targets)
+    QMutexLocker locker(&m_mutex);
+    for (ClientWorker *worker : std::as_const(m_pending))
+        worker->requestStop();
+    for (ClientWorker *worker : std::as_const(m_online))
         worker->requestStop();
 }
 
