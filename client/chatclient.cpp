@@ -233,6 +233,11 @@ void ChatClient::onSocketError(QAbstractSocket::SocketError error)
         break;
     }
     emit errorMessage(text);
+
+    // 重连过程中失败时不会触发 disconnected，需要在这里排下一次重试，
+    // 否则一轮之后就不再尝试
+    if (!m_manualClose && !m_loggedIn && m_retryLeft > 0)
+        scheduleRetry();
 }
 
 void ChatClient::onHeartbeat()
